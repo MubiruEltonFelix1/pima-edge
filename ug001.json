@@ -1,0 +1,34 @@
+[
+  {
+    "verified": false,
+    "openingUGX": 150000,
+    "events": [
+      {
+        "id": "TX01",
+        "amountUGX": 50000
+      },
+      {
+        "id": "TX01",
+        "amountUGX": 50000
+      }
+    ],
+    "expectedCredits": 0,
+    "expectedUGX": 150000
+  },
+  {
+    "verified": true,
+    "openingUGX": 150000,
+    "events": [
+      {
+        "id": "TX01",
+        "amountUGX": 50000
+      },
+      {
+        "id": "TX01",
+        "amountUGX": 50000
+      }
+    ],
+    "expectedCredits": 1,
+    "expectedUGX": 100000
+  }
+]
