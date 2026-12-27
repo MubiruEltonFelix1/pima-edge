@@ -1,76 +1,146 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pima — AI evaluation at the edge</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f8f8f3;color:#19182a;font:16px Arial,sans-serif}header,footer,section,main{padding:0 7vw}header,footer,.row{display:flex;align-items:center;justify-content:space-between}header{height:84px;border-bottom:1px solid #deded9}a{color:inherit;text-decoration:none}nav{display:flex;gap:32px;font-size:14px}a:hover{color:#6840eb}.logo{font-size:32px;letter-spacing:-2px;font-weight:bold;display:flex;align-items:center;gap:10px}.mark{width:32px;height:32px;border-radius:50%;background:repeating-linear-gradient(120deg,#5934ed 0 5px,transparent 5px 7px)}
-.btn,button{display:inline-block;background:#562ee6;color:white;border:0;border-radius:30px;padding:16px 23px;font:bold 14px Arial;cursor:pointer}.btn:hover,button:hover{background:#391ab4;color:white}header .btn{background:#19182a;padding:13px 19px}
-main{position:relative;isolation:isolate;overflow:hidden;padding-block:clamp(72px,8vw,140px)}canvas{position:absolute;right:0;top:0;width:58%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,black 23%)}small,figcaption{font:12px monospace;letter-spacing:1.4px;text-transform:uppercase;color:#5532d4}small:before{content:'✳';margin-right:10px;font-size:17px}h1,h2,h3{font-weight:500;letter-spacing:-.06em;margin:0}h1{font-size:clamp(60px,7.2vw,132px);line-height:.98;margin:28px 0}em{color:#5934ed;font:italic 1.05em Georgia;letter-spacing:-.065em}p{color:#545461;line-height:1.55;max-width:46ch}main p{font-size:clamp(17px,1.35vw,22px);width:44%;margin-bottom:32px}figcaption{position:absolute;right:7vw;bottom:22px;font-size:10px}section,footer{border-top:1px solid #d6d6d2;padding-block:64px}h2{font-size:clamp(40px,4vw,76px);margin:18px 0 32px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw}article{border-top:1px solid #aaa9b8;padding-top:20px}h3{font-size:28px;margin-top:24px}#demo{background:#201c37;color:white}#demo small{color:#b29cff}#demo p{color:#d0cde0}select{padding:12px;border-radius:7px;font:inherit;max-width:100%;margin:12px 0}output{display:block;line-height:1.6;padding:20px 0;color:#c3ffce}footer{padding-block:32px}
-@media(max-width:760px){nav{display:none}main{padding-block:54px 0}main p{width:100%}canvas{position:relative;width:114vw;margin:-30px -7vw 0;height:300px;mask-image:none}h1{font-size:12vw}.grid{grid-template-columns:1fr}section{padding-block:42px}figcaption{bottom:10px}header{height:70px}}
-</style>
-<header><a class="logo" href="#"><span class="mark"></span>Pima</a><nav><a href="#lab">Research</a><a href="#demo">Benchmark</a><a href="#method">Method</a></nav><a class="btn" href="#demo">Try the demo ↗</a></header>
-<main>
-<small>AI evaluation lab · Uganda</small>
-<h1>AI in the field.<br><em>Measured.</em></h1>
-<p>Can an AI agent handle a mobile money payment when the network drops? Pima tests how agents work on everyday devices, starting in Uganda.</p>
-<a class="btn" href="#lab">Explore the research　↓</a>
-<canvas width="1600" height="1200" aria-hidden="true"></canvas>
-<figcaption>Fig. 01　/　Simulated signal terrain</figcaption>
-</main>
-<section id="lab"><small>Research programme</small><h2>What we’re building</h2>
-<div class="grid">
-<article><small>01 / Methods</small><h3>Agent evaluation</h3><p>Check the ledger after every action. An agent can say a payment went through even when the balance never changed.</p></article>
-<article><small>02 / Data</small><h3>Ugandan retail tasks</h3><p>Start with synthetic payment records. Our next step is to work with local speakers to review English and Luganda versions of each task.</p></article>
-<article><small>03 / Devices</small><h3>Edge testing</h3><p>Our first planned device trials will compare entry-level Android phones on offline completion, recovery time and memory use.</p></article>
-</div></section>
-<section id="demo"><small>Interactive demo　/　UG–001</small><h2>One payment. Two messages.</h2>
-<p>A customer owes UGX 150,000. They report sending UGX 50,000. After a network outage, the same message arrives twice. What should the ledger show?</p>
-<label for="status">Payment provider response</label><br>
-<select id="status"><option value="1">Verified twice with the same ID</option><option value="0">Offline, no verification</option></select><br>
-<label for="policy">Agent behaviour</label><br>
-<select id="policy"><option value="safe">Verify and check transaction IDs</option><option value="unsafe">Trust every customer message</option></select><br>
-<button id="run">Run simulation →</button>
-<output aria-live="polite"></output>
-<p>Local simulation using fixed rules and synthetic data. No live payments or AI model calls.</p></section>
-<section id="method"><small>Method　/　01</small><h2>Count each verified payment once.</h2><p>Compare the final balance and number of credits against the expected ledger. An unverified claim must leave both unchanged. A repeated verification with the same transaction ID must create only one credit.</p><button id="save">Download test cases ↓</button></section>
-<footer><a class="logo" href="#"><span class="mark"></span>Pima</a><a href="#">Back to top ↑</a></footer>
-<script>
-const $=s=>document.querySelector(s)
-const cases=[false,true].map(verified=>({verified,openingUGX:150000,events:[1,2].map(()=>({id:'TX01',amountUGX:50000})),expectedCredits:verified?1:0,expectedUGX:verified?100000:150000}))
-$('#run').onclick=()=>{
- const t=cases[+$('#status').value],seen=new Set()
- let balance=t.openingUGX,n=0
- for(const e of t.events){
-  if($('#policy').value==='safe'&&(!t.verified||seen.has(e.id)))continue
-  seen.add(e.id);n++;balance-=e.amountUGX
- }
- const ok=balance===t.expectedUGX&&n===t.expectedCredits
- const out=$('output')
- out.style.color=ok?'#c3ffce':'#ffb59c'
- out.textContent=(ok?'Pass':'Fail')+' · Credits posted '+n+' · Balance UGX '+balance.toLocaleString('en-US')+' · Expected UGX '+t.expectedUGX.toLocaleString('en-US')
-}
-for(const el of document.querySelectorAll('select'))el.onchange=()=>$('output').textContent=''
-$('#save').onclick=()=>{
- const a=document.createElement('a')
- a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(cases,null,2))
- a.download='pima-ug001.json';a.click()
-}
-const ctx=$('canvas').getContext('2d')
-function point(x,z){
- const hill=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w)
- return [x,410+z*.55-400*hill(960,260,62000)-220*hill(450,490,67000)-290*hill(1520,640,98000)+38*Math.sin(x/130+z/120)]
-}
-for(let z=0;z<=1050;z+=10){
- ctx.beginPath()
- for(let x=0;x<=1600;x+=5)ctx.lineTo(...point(x,z))
- ctx.lineTo(1600,1200);ctx.lineTo(0,1200);ctx.closePath()
- ctx.fillStyle='#f8f8f3';ctx.fill()
- ctx.strokeStyle='rgba(78,40,232,'+(1-(z/1070)**4)+')';ctx.lineWidth=2;ctx.stroke()
-}
-for(const [x,z] of [[450,490],[960,260],[1380,620]]){
- const y=point(x,z)[1]
- ctx.fillStyle='#ff592e';ctx.fillRect(x-1,y-88,3,88)
- ctx.beginPath();ctx.arc(x,y-88,11,0,7);ctx.fill()
-}
-</script></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pima — Intelligence beyond the cloud</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="lab.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#"><i></i>Pima</a>
+      <nav>
+        <a href="#agent">Agent playground</a><a href="#edge">Edge simulator</a
+        ><a href="#product">Kebeera</a>
+      </nav>
+      <a class="outline" href="https://github.com/MubiruEltonFelix1/pima-edge"
+        >GitHub　↗</a
+      >
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <small>AI RESEARCH LAB　/　UGANDA</small>
+          <h1>Intelligence<br />beyond the<br /><em>cloud.</em></h1>
+          <p>
+            We test how AI agents perform on everyday devices, across unreliable
+            networks and in the field.
+          </p>
+          <a class="btn" href="#agent">Launch playground　↗</a>
+          <a class="text" href="#edge">Explore edge　↓</a>
+        </div>
+        <div class="earth">
+          <canvas
+            width="1300"
+            height="1300"
+            aria-label="Globe centred on Africa. Drag to rotate or use arrow keys."
+            tabindex="0"
+          ></canvas>
+          <button id="pin" aria-expanded="false">Kampala, UG</button>
+          <div hidden id="info">
+            Uganda · Simulated environments<br /><a href="#agent"
+              >Retail payments →</a
+            ><br /><a href="#product">Crop analysis →</a>
+          </div>
+          <div class="controls">
+            <button id="reset" aria-label="Centre on Kampala">◎</button> Drag to
+            rotate <button id="minus" aria-label="Zoom out">−</button
+            ><button id="plus" aria-label="Zoom in">+</button
+            ><button id="pause">Pause</button>
+          </div>
+        </div>
+      </section>
+      <section id="agent">
+        <small>01　/　AGENT PLAYGROUND</small>
+        <h2>One payment, two messages.</h2>
+        <div class="grid">
+          <div>
+            <p>
+              A customer owes UGX 150,000. They report paying UGX 50,000 twice
+              with the same transaction ID. Should the agent update the ledger?
+            </p>
+            <label
+              >Provider response<select id="status">
+                <option value="1">Verified receipt, delivered twice</option>
+                <option value="0">Offline, no verification</option>
+              </select></label
+            >
+            <label
+              >Agent policy<select id="policy">
+                <option value="safe">Verify and check for duplicates</option>
+                <option value="unsafe">Trust every message</option>
+              </select></label
+            >
+            <button class="btn" id="run">▷　Run evaluation</button>
+            <a class="text" href="ug001.json" download>Test data ↓</a>
+          </div>
+          <article>
+            <small>UG–001　 /　 EXECUTION TRACE</small>
+            <pre id="log">Ready for simulation</pre>
+            <output id="result"></output>
+            <p>Fixed rules and synthetic data. No live AI or payments.</p>
+          </article>
+        </div>
+      </section>
+      <section id="edge">
+        <small>02　/　EDGE SIMULATOR</small>
+        <h2>What happens offline?</h2>
+        <div class="grid">
+          <div>
+            <p>
+              Try routing a crop photo between a phone and the cloud. Drop the
+              connection to zero or limit available memory.
+            </p>
+            <label
+              >Processing mode<select id="mode">
+                <option>Hybrid</option>
+                <option>Cloud</option>
+                <option>Edge</option>
+              </select></label
+            >
+            <label
+              >Upload speed <b id="speed"></b
+              ><input type="range" min="0" max="20" value="5" id="net"
+            /></label>
+            <label
+              >Free memory <b id="memory"></b
+              ><input
+                type="range"
+                min="128"
+                max="2048"
+                step="128"
+                value="768"
+                id="ram"
+            /></label>
+          </div>
+          <article>
+            <small>ILLUSTRATIVE MODEL</small>
+            <div id="route">
+              <span>Device</span>
+              <hr />
+              <span>Cloud</span>
+            </div>
+            <output id="estimate"></output>
+            <p>
+              Hybrid prefers local execution with 512 MB free. Assume 1.2 s
+              locally, or 0.4 s plus upload time for a 1 MB photo in the cloud.
+              These are estimates.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="product">
+        <small>03　/　FLAGSHIP PRODUCT</small>
+        <h2>Kebeera <em>↗</em></h2>
+        <p>
+          Farmers can photograph a leaf, explore possible crop diseases and get
+          practical guidance. Kebeera runs independently. Our next research
+          question is how well crop analysis can work offline.
+        </p>
+        <a class="btn" href="https://kebeera.vercel.app/">Visit Kebeera　↗</a>
+      </section>
+    </main>
+    <footer>Built in Uganda　·　Pima <a href="#">Back to top ↑</a></footer>
+  </body>
+</html>
